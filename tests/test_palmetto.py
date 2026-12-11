@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.palmetto.api import PalmettoAuthError
 from custom_components.palmetto.const import DOMAIN
 
-PROP = "69c964955675f7060ddc7c50"
+PROP = "000000000000000000000001"
 TOTALS = {"production": 8.055, "consumption": 13.249, "gridConsumption": 6.569, "netGridConsumption": 5.145, "gridExport": 1.424}
 LIVE = {"readings": {"productionInKw": 0, "consumptionInKw": 0.58, "gridPowerInKw": 0.58, "pvToHomeInKw": 0, "pvToGridInKw": 0}}
 

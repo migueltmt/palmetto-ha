@@ -1,3 +1,5 @@
+<p align="center"><img src="custom_components/palmetto/brand/icon@2x.png" width="160" alt="Palmetto Solar icon"></p>
+
 # Palmetto Solar for Home Assistant
 
 [![Validate](https://github.com/migueltmt/palmetto-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/migueltmt/palmetto-ha/actions/workflows/validate.yml)
@@ -10,6 +12,7 @@ Unofficial integration that reads your solar system from Palmetto's customer app
 - Solar coverage % for the month and the weekly energy budget
 - A `binary_sensor` for system alerts reported by Palmetto
 - Downloadable diagnostics (tokens and personal data redacted)
+- Its own icon in Home Assistant (Home Assistant 2026.3 or newer)
 
 ## Install
 1. HACS → ⋮ → Custom repositories → `https://github.com/migueltmt/palmetto-ha` (Integration), then download **Palmetto Solar**.
@@ -35,6 +38,7 @@ With the defaults that is roughly 150–200 requests a day.
 - If you also use the SolarEdge integration in the Energy dashboard, don't add the same flows from both.
 - Small downward corrections Palmetto makes within a day are ignored, so Home Assistant's statistics don't double count.
 - Uses an undocumented API that can change without notice.
+- Not affiliated with or endorsed by Palmetto. The icon is original artwork, not Palmetto's logo.
 
 ## Releases
 Bump `version` in `custom_components/palmetto/manifest.json`; the *Release* workflow tags and publishes the GitHub release so HACS offers the update.

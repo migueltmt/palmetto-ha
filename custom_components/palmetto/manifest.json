@@ -1,6 +1,9 @@
 {
   "domain": "palmetto",
   "name": "Palmetto Solar",
+  "categories": [
+    "energy"
+  ],
   "codeowners": [
     "@migueltmt"
   ],

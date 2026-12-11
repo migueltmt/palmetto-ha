@@ -1,0 +1,89 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Palmetto",
+        "description": "Enter the email of your Palmetto account. A one-time code will be emailed to you.",
+        "data": {
+          "email": "Email"
+        }
+      },
+      "code": {
+        "title": "Code",
+        "description": "Enter the 6-digit code Palmetto sent to {email}. It expires in 3 minutes.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The Palmetto session expired. Submit to send a new code to {email}."
+      }
+    },
+    "error": {
+      "invalid_code": "Invalid or expired code.",
+      "cannot_connect": "Could not connect to Palmetto.",
+      "unknown_account": "Palmetto doesn't recognize that email."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "reauth_successful": "Signed in again.",
+      "no_property": "The account has no property.",
+      "wrong_account": "That email belongs to a different account."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "production_power": {
+        "name": "Solar power"
+      },
+      "consumption_power": {
+        "name": "Home power"
+      },
+      "grid_power": {
+        "name": "Grid power"
+      },
+      "solar_to_home_power": {
+        "name": "Solar to home power"
+      },
+      "solar_to_grid_power": {
+        "name": "Solar to grid power"
+      },
+      "production_today": {
+        "name": "Solar energy today"
+      },
+      "consumption_today": {
+        "name": "Home energy today"
+      },
+      "grid_import_today": {
+        "name": "Grid import today"
+      },
+      "grid_export_today": {
+        "name": "Grid export today"
+      },
+      "production_month": {
+        "name": "Solar energy this month"
+      },
+      "consumption_month": {
+        "name": "Home energy this month"
+      },
+      "grid_import_month": {
+        "name": "Grid import this month"
+      },
+      "grid_export_month": {
+        "name": "Grid export this month"
+      },
+      "self_sufficiency_month": {
+        "name": "Solar coverage this month"
+      },
+      "weekly_budget": {
+        "name": "Weekly energy budget"
+      }
+    },
+    "binary_sensor": {
+      "system_alert": {
+        "name": "System alert"
+      }
+    }
+  }
+}

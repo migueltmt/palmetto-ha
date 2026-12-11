@@ -1,0 +1,89 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Palmetto",
+        "description": "Escribe el correo de tu cuenta de Palmetto. Te enviaremos un código de un solo uso.",
+        "data": {
+          "email": "Correo"
+        }
+      },
+      "code": {
+        "title": "Código",
+        "description": "Escribe el código de 6 dígitos que Palmetto envió a {email}. Caduca en 3 minutos.",
+        "data": {
+          "code": "Código"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a iniciar sesión",
+        "description": "La sesión de Palmetto caducó. Pulsa Enviar para mandar un código nuevo a {email}."
+      }
+    },
+    "error": {
+      "invalid_code": "Código incorrecto o caducado.",
+      "cannot_connect": "No se pudo conectar con Palmetto.",
+      "unknown_account": "Palmetto no reconoce ese correo."
+    },
+    "abort": {
+      "already_configured": "Esta cuenta ya está configurada.",
+      "reauth_successful": "Sesión renovada.",
+      "no_property": "La cuenta no tiene ninguna propiedad.",
+      "wrong_account": "Ese correo pertenece a otra cuenta."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "production_power": {
+        "name": "Potencia solar"
+      },
+      "consumption_power": {
+        "name": "Consumo de la casa"
+      },
+      "grid_power": {
+        "name": "Potencia de la red"
+      },
+      "solar_to_home_power": {
+        "name": "Solar hacia la casa"
+      },
+      "solar_to_grid_power": {
+        "name": "Solar hacia la red"
+      },
+      "production_today": {
+        "name": "Energía solar hoy"
+      },
+      "consumption_today": {
+        "name": "Consumo de la casa hoy"
+      },
+      "grid_import_today": {
+        "name": "Importado de la red hoy"
+      },
+      "grid_export_today": {
+        "name": "Exportado a la red hoy"
+      },
+      "production_month": {
+        "name": "Energía solar este mes"
+      },
+      "consumption_month": {
+        "name": "Consumo de la casa este mes"
+      },
+      "grid_import_month": {
+        "name": "Importado de la red este mes"
+      },
+      "grid_export_month": {
+        "name": "Exportado a la red este mes"
+      },
+      "self_sufficiency_month": {
+        "name": "Cobertura solar este mes"
+      },
+      "weekly_budget": {
+        "name": "Presupuesto semanal de energía"
+      }
+    },
+    "binary_sensor": {
+      "system_alert": {
+        "name": "Alerta del sistema"
+      }
+    }
+  }
+}

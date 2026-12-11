@@ -1,11 +1,17 @@
 {
   "domain": "palmetto",
-  "name": "Palmetto (LightReach) Solar",
-  "codeowners": [],
+  "name": "Palmetto Solar",
+  "codeowners": [
+    "@migueltmt"
+  ],
   "config_flow": true,
-  "documentation": "https://home.palmetto.com",
+  "dependencies": [
+    "diagnostics"
+  ],
+  "documentation": "https://github.com/migueltmt/palmetto-ha",
   "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/migueltmt/palmetto-ha/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

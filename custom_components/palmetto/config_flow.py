@@ -8,12 +8,31 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.const import CONF_EMAIL
+from homeassistant.core import callback
+from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import PalmettoAuthError, PalmettoClient, PalmettoError
-from .const import CONF_PROPERTY_ID, CONF_REFRESH_TOKEN, CONF_USER_ID, DOMAIN
+from .const import (
+    CONF_NIGHT_INTERVAL,
+    CONF_PROPERTY_ID,
+    CONF_REFRESH_TOKEN,
+    CONF_SCAN_INTERVAL,
+    CONF_USER_ID,
+    DEFAULT_NIGHT_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+    MAX_INTERVAL,
+    MIN_INTERVAL,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,6 +43,11 @@ class PalmettoConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Palmetto."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> PalmettoOptionsFlow:
+        return PalmettoOptionsFlow()
 
     def __init__(self) -> None:
         self._email: str | None = None
@@ -91,7 +115,7 @@ class PalmettoConfigFlow(ConfigFlow, domain=DOMAIN):
                         self._get_reauth_entry(), data=data
                     )
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=f"Palmetto ({self._email})", data=data)
+                return self.async_create_entry(title=f"Palmetto Solar ({self._email})", data=data)
 
         return self.async_show_form(
             step_id="code",
@@ -116,3 +140,43 @@ class PalmettoConfigFlow(ConfigFlow, domain=DOMAIN):
                 description_placeholders={"email": self._email or ""},
             )
         return await self.async_step_user({CONF_EMAIL: self._email})
+
+
+def _minutes() -> selector.NumberSelector:
+    return selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=MIN_INTERVAL,
+            max=MAX_INTERVAL,
+            step=5,
+            unit_of_measurement="min",
+            mode=selector.NumberSelectorMode.BOX,
+        )
+    )
+
+
+class PalmettoOptionsFlow(OptionsFlow):
+    """Polling intervals."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(
+                data={key: int(value) for key, value in user_input.items()}
+            )
+        options = self.config_entry.options
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SCAN_INTERVAL,
+                        default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                    ): _minutes(),
+                    vol.Required(
+                        CONF_NIGHT_INTERVAL,
+                        default=options.get(CONF_NIGHT_INTERVAL, DEFAULT_NIGHT_INTERVAL),
+                    ): _minutes(),
+                }
+            ),
+        )

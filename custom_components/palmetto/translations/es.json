@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Palmetto",
+        "title": "Palmetto Solar",
         "description": "Escribe el correo de tu cuenta de Palmetto. Te enviaremos un código de un solo uso.",
         "data": {
           "email": "Correo"
@@ -32,6 +32,18 @@
       "wrong_account": "Ese correo pertenece a otra cuenta."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Frecuencia de consulta",
+        "description": "Intervalos más largos = menos consultas a Palmetto. Los totales del mes, alertas y presupuesto se actualizan cada hora; el año y el total, una vez al día.",
+        "data": {
+          "scan_interval": "Intervalo de día",
+          "night_interval": "Intervalo de noche"
+        }
+      }
+    }
+  },
   "entity": {
     "sensor": {
       "production_power": {
@@ -49,35 +61,69 @@
       "solar_to_grid_power": {
         "name": "Solar hacia la red"
       },
-      "production_today": {
-        "name": "Energía solar hoy"
-      },
-      "consumption_today": {
-        "name": "Consumo de la casa hoy"
-      },
-      "grid_import_today": {
-        "name": "Importado de la red hoy"
-      },
-      "grid_export_today": {
-        "name": "Exportado a la red hoy"
-      },
-      "production_month": {
-        "name": "Energía solar este mes"
-      },
-      "consumption_month": {
-        "name": "Consumo de la casa este mes"
-      },
-      "grid_import_month": {
-        "name": "Importado de la red este mes"
-      },
-      "grid_export_month": {
-        "name": "Exportado a la red este mes"
-      },
       "self_sufficiency_month": {
         "name": "Cobertura solar este mes"
       },
       "weekly_budget": {
         "name": "Presupuesto semanal de energía"
+      },
+      "production_today": {
+        "name": "Energía solar hoy"
+      },
+      "production_month": {
+        "name": "Energía solar este mes"
+      },
+      "production_year": {
+        "name": "Energía solar este año"
+      },
+      "production_lifetime": {
+        "name": "Energía solar total del sistema"
+      },
+      "consumption_today": {
+        "name": "Consumo de la casa hoy"
+      },
+      "consumption_month": {
+        "name": "Consumo de la casa este mes"
+      },
+      "consumption_year": {
+        "name": "Consumo de la casa este año"
+      },
+      "consumption_lifetime": {
+        "name": "Consumo de la casa total del sistema"
+      },
+      "grid_import_today": {
+        "name": "Importado de la red hoy"
+      },
+      "grid_import_month": {
+        "name": "Importado de la red este mes"
+      },
+      "grid_import_year": {
+        "name": "Importado de la red este año"
+      },
+      "grid_import_lifetime": {
+        "name": "Importado de la red total del sistema"
+      },
+      "grid_export_today": {
+        "name": "Exportado a la red hoy"
+      },
+      "grid_export_month": {
+        "name": "Exportado a la red este mes"
+      },
+      "grid_export_year": {
+        "name": "Exportado a la red este año"
+      },
+      "grid_export_lifetime": {
+        "name": "Exportado a la red total del sistema"
+      },
+      "energy_flow": {
+        "name": "Flujo de energía",
+        "state": {
+          "exporting": "Exportando a la red",
+          "solar_only": "Funcionando con solar",
+          "solar_and_grid": "Solar + red",
+          "grid_only": "Solo red",
+          "idle": "Inactivo"
+        }
       }
     },
     "binary_sensor": {

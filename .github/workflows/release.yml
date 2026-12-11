@@ -1,0 +1,31 @@
+name: Release
+
+# Creates a GitHub release (and tag) whenever the version in manifest.json
+# changes on main, so HACS shows versions and offers updates.
+on:
+  push:
+    branches: [main]
+    paths: [custom_components/palmetto/manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: version
+        run: echo "version=v$(jq -r .version custom_components/palmetto/manifest.json)" >> "$GITHUB_OUTPUT"
+      - name: Create release if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "$VERSION already released"
+          else
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+          fi

@@ -54,13 +54,32 @@ ENERGY = dict(
 )
 
 # Today's counters reset at midnight -> TOTAL_INCREASING, usable in the Energy dashboard.
-# Month counters are informational (don't add them to the Energy dashboard too).
+# Month/year/lifetime counters are informational (don't add them to the Energy dashboard too).
 ENERGY_TYPES = {
     "production": "production",
     "consumption": "consumption",
     "gridConsumption": "grid_import",
     "gridExport": "grid_export",
 }
+
+FLOW_STATES = ["exporting", "solar_only", "solar_and_grid", "grid_only", "idle"]
+
+
+def _flow_state(flow: dict[str, Any]) -> str | None:
+    """Summarise Palmetto's connectionStatus into one state."""
+    if not flow:
+        return None
+    active = {key for key, value in flow.items() if value == "active"}
+    if "pvToGrid" in active:
+        return "exporting"
+    if "pvToHome" in active and "gridToHome" in active:
+        return "solar_and_grid"
+    if "pvToHome" in active:
+        return "solar_only"
+    if "gridToHome" in active:
+        return "grid_only"
+    return "idle"
+
 
 SENSORS: tuple[PalmettoSensorDescription, ...] = (
     PalmettoSensorDescription(key="production_power", translation_key="production_power", value_fn=_live("productionInKw"), **POWER),
@@ -73,8 +92,17 @@ SENSORS: tuple[PalmettoSensorDescription, ...] = (
         for api_key, name in ENERGY_TYPES.items()
     ),
     *(
-        PalmettoSensorDescription(key=f"{name}_month", translation_key=f"{name}_month", value_fn=_total("month", api_key), **ENERGY)
+        PalmettoSensorDescription(key=f"{name}_{period}", translation_key=f"{name}_{period}", value_fn=_total(period, api_key), **ENERGY)
+        for period in ("month", "year", "lifetime")
         for api_key, name in ENERGY_TYPES.items()
+    ),
+    PalmettoSensorDescription(
+        key="energy_flow",
+        translation_key="energy_flow",
+        device_class=SensorDeviceClass.ENUM,
+        options=FLOW_STATES,
+        value_fn=lambda d: _flow_state(d.flow),
+        attrs_fn=lambda d: dict(d.flow),
     ),
     PalmettoSensorDescription(
         key="self_sufficiency_month",
@@ -114,7 +142,7 @@ def device_info(coordinator: PalmettoCoordinator) -> DeviceInfo:
         identifiers={(DOMAIN, coordinator.property_id)},
         name="Palmetto Solar",
         manufacturer=MANUFACTURER,
-        model="LightReach",
+        model="Solar system",
         configuration_url="https://home.palmetto.com/home",
     )
 

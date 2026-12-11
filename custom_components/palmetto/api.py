@@ -9,24 +9,32 @@ Login flow:
   3. POST /v1/login/refresh  {refreshToken}                      -> {token}
 The access token is a JWT valid for ~7 days; the refresh token is long-lived,
 so the emailed code is only needed once.
+
+To stay well clear of rate limits, the client:
+  * makes one request at a time, with a short pause between them,
+  * only refreshes the access token when it has less than a day left,
+  * surfaces HTTP 429 / 5xx as PalmettoRateLimitError so the coordinator
+    can back off (honouring Retry-After).
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import logging
 import time
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import aiohttp
 
-from .const import BASE_URL
+from .const import BASE_URL, REQUEST_SPACING_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
-USER_AGENT = "HomeAssistant-Palmetto/0.1"
+USER_AGENT = "HomeAssistant-Palmetto/0.2 (+https://github.com/migueltmt/palmetto-ha)"
+TOKEN_MIN_LIFETIME = 24 * 3600  # refresh when less than a day is left
 
 
 class PalmettoError(Exception):
@@ -35,6 +43,14 @@ class PalmettoError(Exception):
 
 class PalmettoAuthError(PalmettoError):
     """Authentication failed (bad code or refresh token no longer valid)."""
+
+
+class PalmettoRateLimitError(PalmettoError):
+    """Palmetto asked us to slow down (429) or is having trouble (5xx)."""
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 def _jwt_exp(token: str) -> float:
@@ -47,6 +63,15 @@ def _jwt_exp(token: str) -> float:
         return 0.0
 
 
+def _retry_after(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        return None
+
+
 class PalmettoClient:
     """Client for the Palmetto Home API."""
 
@@ -54,11 +79,16 @@ class PalmettoClient:
         self,
         session: aiohttp.ClientSession,
         refresh_token: str | None = None,
+        spacing: float = REQUEST_SPACING_SECONDS,
     ) -> None:
         self._session = session
         self.refresh_token = refresh_token
         self._token: str | None = None
         self._token_exp = 0.0
+        self._lock = asyncio.Lock()
+        self._spacing = spacing
+        self._last_request = 0.0
+        self.request_count = 0
 
     # ---------- low level ----------
 
@@ -72,41 +102,59 @@ class PalmettoClient:
         auth: bool = True,
         _retry: bool = True,
     ) -> Any:
-        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
         if auth:
             await self._ensure_token()
-            headers["Authorization"] = f"Bearer {self._token}"
-        try:
-            async with self._session.request(
-                method,
-                f"{BASE_URL}{path}",
-                json=json_body,
-                params=params,
-                headers=headers,
-                timeout=aiohttp.ClientTimeout(total=30),
-            ) as resp:
-                if resp.status == 401 and auth and _retry:
-                    # Token rejected early: force a refresh and try once more.
-                    self._token = None
-                    return await self._request(
-                        method, path, json_body=json_body, params=params, _retry=False
-                    )
-                if resp.status in (401, 403):
-                    raise PalmettoAuthError(f"{path}: HTTP {resp.status}")
-                if resp.status >= 400:
-                    text = await resp.text()
-                    if not auth and resp.status in (400, 404, 422):
-                        raise PalmettoAuthError(f"{path}: HTTP {resp.status} {text[:200]}")
-                    raise PalmettoError(f"{path}: HTTP {resp.status} {text[:200]}")
-                if resp.content_type == "application/json":
-                    return await resp.json()
-                return await resp.text()
-        except (aiohttp.ClientError, TimeoutError) as err:
-            raise PalmettoError(f"{path}: {err}") from err
+        async with self._lock:
+            wait = self._spacing - (time.monotonic() - self._last_request)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+            if auth:
+                headers["Authorization"] = f"Bearer {self._token}"
+            try:
+                async with self._session.request(
+                    method,
+                    f"{BASE_URL}{path}",
+                    json=json_body,
+                    params=params,
+                    headers=headers,
+                    timeout=aiohttp.ClientTimeout(total=30),
+                ) as resp:
+                    self._last_request = time.monotonic()
+                    self.request_count += 1
+                    status = resp.status
+                    if status == 429 or status >= 500:
+                        raise PalmettoRateLimitError(
+                            f"{path}: HTTP {status}",
+                            _retry_after(resp.headers.get("Retry-After")),
+                        )
+                    if status == 401 and auth and _retry:
+                        needs_retry = True
+                    else:
+                        needs_retry = False
+                        if status in (401, 403):
+                            raise PalmettoAuthError(f"{path}: HTTP {status}")
+                        if status >= 400:
+                            text = await resp.text()
+                            if not auth and status in (400, 404, 422):
+                                raise PalmettoAuthError(f"{path}: HTTP {status} {text[:200]}")
+                            raise PalmettoError(f"{path}: HTTP {status} {text[:200]}")
+                        if resp.content_type == "application/json":
+                            return await resp.json()
+                        return await resp.text()
+            except (aiohttp.ClientError, TimeoutError) as err:
+                self._last_request = time.monotonic()
+                raise PalmettoError(f"{path}: {err}") from err
+        if needs_retry:
+            # Token rejected early: refresh once and try again.
+            self._token = None
+            return await self._request(
+                method, path, json_body=json_body, params=params, _retry=False
+            )
+        return None  # pragma: no cover
 
     async def _ensure_token(self) -> None:
-        # Refresh when missing or within 1 hour of expiring.
-        if self._token and self._token_exp - time.time() > 3600:
+        if self._token and self._token_exp - time.time() > TOKEN_MIN_LIFETIME:
             return
         if not self.refresh_token:
             raise PalmettoAuthError("No refresh token")
@@ -157,6 +205,9 @@ class PalmettoClient:
     async def get_user(self) -> dict[str, Any]:
         return await self._request("GET", "/v3/users")
 
+    async def get_projects(self) -> list[dict[str, Any]]:
+        return await self._request("GET", "/v2/projects") or []
+
     async def get_live_power(self, property_id: str) -> dict[str, Any]:
         return await self._request(
             "GET", f"/v1/properties/{property_id}/current-system-energy"
@@ -187,9 +238,9 @@ class PalmettoClient:
             return await self._request(
                 "GET",
                 f"/v2/properties/{property_id}/weekly-energy-budgets/current-week",
-                params={"today": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")},
+                params={"today": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")},
             )
-        except PalmettoAuthError:
+        except (PalmettoAuthError, PalmettoRateLimitError):
             raise
         except PalmettoError as err:
             _LOGGER.debug("Weekly budget unavailable: %s", err)

@@ -243,7 +243,11 @@ class PalmettoClient:
         data = await self._request(
             "GET",
             f"/v1/energy/{period}/{day.isoformat()}",
-            params={"resolution": resolution},
+            params={
+                "resolution": resolution,
+                # Without an explicit list Palmetto leaves gridExport out.
+                "types": "production,consumption,gridConsumption,gridExport",
+            },
             timeout=timeout,
         )
         if isinstance(data, dict):

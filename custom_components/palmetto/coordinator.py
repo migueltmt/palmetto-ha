@@ -237,6 +237,9 @@ class PalmettoCoordinator(DataUpdateCoordinator[PalmettoData]):
             except PalmettoError as err:
                 self.section_errors[name] = str(err)
                 _LOGGER.warning("Palmetto %s data not updated: %s", name, err)
+            except Exception as err:  # noqa: BLE001 - never let one section break the rest
+                self.section_errors[name] = f"{type(err).__name__}: {err}"
+                _LOGGER.exception("Unexpected error updating Palmetto %s data", name)
 
         self.last_success = dt_util.utcnow()
         self.last_error = None

@@ -306,3 +306,32 @@ def test_parse_hour_formats() -> None:
     assert parse_hour("2026-12-18T13:45:10.000Z") == aware
     hourly, problem = extract_hourly([{"type": "production", "interval": "day", "values": []}])
     assert problem and not hourly
+
+
+async def test_old_store_without_export_is_refilled(hass: HomeAssistant, api, hass_storage) -> None:
+    hass_storage["palmetto.mock_entry.hourly"] = {
+        "version": 1,
+        "key": "palmetto.mock_entry.hourly",
+        "data": {"values": {"production": {"1797000123": 0.5}}, "unit_factor": 1.0, "backfill_next": None, "state": "ok"},
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=PROP, entry_id="mock_entry",
+        data={"email": "a@b.c", "refresh_token": "x", "property_id": PROP, "user_id": "u1"},
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    status = entry.runtime_data.stats.status
+    assert status.state == "backfilling"
+    series_calls = [c.args for c in api["get_energy_series"].await_args_list]
+    assert ("week", date(2026, 11, 20)) in series_calls
+
+
+async def test_unexpected_error_in_statistics_keeps_sensors(hass: HomeAssistant, api) -> None:
+    with patch("custom_components.palmetto.statistics.HourlyStatistics.async_write", side_effect=ValueError("boom")):
+        entry = await _setup_entry(hass)
+    coordinator = entry.runtime_data
+    assert coordinator.last_update_success
+    assert "statistics" in coordinator.section_errors
+    assert hass.states.get("sensor.palmetto_solar_connection_status").state == "degraded"
+    assert float(hass.states.get("sensor.palmetto_solar_solar_energy_today").state) == 8.055

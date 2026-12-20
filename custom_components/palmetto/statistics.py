@@ -27,6 +27,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 STORE_VERSION = 1
+# 2: series requested with explicit types (adds gridExport); refill once.
+DATA_SCHEMA = 2
 HOUR = 3600
 
 # Palmetto type -> (statistic object id, display name)
@@ -108,17 +110,24 @@ class HourlyStatistics:
         self._values: dict[str, dict[int, float]] = {t: {} for t in STAT_TYPES}
         self.status = StatsStatus()
         self._loaded = False
+        self._needs_refill = False
 
     async def async_load(self) -> None:
         if self._loaded:
             return
         data = await self._store.async_load() or {}
         for ptype in STAT_TYPES:
-            self._values[ptype] = {int(k): float(v) for k, v in (data.get("values", {}).get(ptype) or {}).items()}
+            self._values[ptype] = {
+                int(k) - int(k) % HOUR: float(v)  # always the top of the hour
+                for k, v in (data.get("values", {}).get(ptype) or {}).items()
+            }
         self.status.unit_factor = float(data.get("unit_factor", 1.0))
         if nxt := data.get("backfill_next"):
             self.status.backfill_next = date.fromisoformat(nxt)
         self.status.state = data.get("state", "starting")
+        if data and data.get("schema", 1) < DATA_SCHEMA and self._values["production"]:
+            # Earlier versions stored no grid export hours: fetch history again.
+            self._needs_refill = True
         self.status.hours_stored = len(self._values["production"])
         self._loaded = True
 
@@ -129,6 +138,7 @@ class HourlyStatistics:
                 "unit_factor": self.status.unit_factor,
                 "backfill_next": self.status.backfill_next.isoformat() if self.status.backfill_next else None,
                 "state": self.status.state,
+                "schema": DATA_SCHEMA,
             },
             30,
         )
@@ -138,6 +148,12 @@ class HourlyStatistics:
         return self.status.backfill_next is not None
 
     def start_backfill(self, first_day: date) -> None:
+        if self._needs_refill:
+            self._needs_refill = False
+            self.status.backfill_next = first_day
+            self.status.state = "backfilling"
+            self._save()
+            return
         if self.status.backfill_next is None and not self._values["production"]:
             self.status.backfill_next = first_day
             self.status.state = "backfilling"

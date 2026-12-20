@@ -37,6 +37,10 @@ class PalmettoAlertSensor(CoordinatorEntity[PalmettoCoordinator], BinarySensorEn
         self._attr_device_info = device_info(coordinator)
 
     @property
+    def available(self) -> bool:
+        return self.coordinator.data_fresh
+
+    @property
     def is_on(self) -> bool | None:
         alerts = self.coordinator.data.alerts
         if not alerts:

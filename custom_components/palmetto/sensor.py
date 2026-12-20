@@ -12,7 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -52,9 +52,16 @@ ENERGY = dict(
     state_class=SensorStateClass.TOTAL_INCREASING,
     suggested_display_precision=2,
 )
+# A finished day: no state_class, so it never feeds long-term statistics twice.
+ENERGY_FIXED = dict(
+    device_class=SensorDeviceClass.ENERGY,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    suggested_display_precision=2,
+)
 
-# Today's counters reset at midnight -> TOTAL_INCREASING, usable in the Energy dashboard.
-# Month/year/lifetime counters are informational (don't add them to the Energy dashboard too).
+# Today's counters reset at midnight -> TOTAL_INCREASING.
+# Week/month/year/lifetime counters are informational (don't add them to the
+# Energy dashboard too; the hourly statistics are the better source there).
 ENERGY_TYPES = {
     "production": "production",
     "consumption": "consumption",
@@ -88,12 +95,18 @@ SENSORS: tuple[PalmettoSensorDescription, ...] = (
     PalmettoSensorDescription(key="solar_to_home_power", translation_key="solar_to_home_power", value_fn=_live("pvToHomeInKw"), entity_registry_enabled_default=False, **POWER),
     PalmettoSensorDescription(key="solar_to_grid_power", translation_key="solar_to_grid_power", value_fn=_live("pvToGridInKw"), entity_registry_enabled_default=False, **POWER),
     *(
-        PalmettoSensorDescription(key=f"{name}_today", translation_key=f"{name}_today", value_fn=_total("today", api_key), **ENERGY)
+        PalmettoSensorDescription(key=f"{name}_{period}", translation_key=f"{name}_{period}", value_fn=_total(period, api_key), **ENERGY)
+        for period in ("today", "week", "month", "year", "lifetime")
         for api_key, name in ENERGY_TYPES.items()
     ),
     *(
-        PalmettoSensorDescription(key=f"{name}_{period}", translation_key=f"{name}_{period}", value_fn=_total(period, api_key), **ENERGY)
-        for period in ("month", "year", "lifetime")
+        PalmettoSensorDescription(
+            key=f"{name}_yesterday",
+            translation_key=f"{name}_yesterday",
+            value_fn=_total("yesterday", api_key),
+            attrs_fn=lambda d: {"date": d.yesterday_date.isoformat() if d.yesterday_date else None},
+            **ENERGY_FIXED,
+        )
         for api_key, name in ENERGY_TYPES.items()
     ),
     PalmettoSensorDescription(
@@ -134,7 +147,13 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
-    async_add_entities(PalmettoSensor(coordinator, desc) for desc in SENSORS)
+    async_add_entities(
+        [
+            *(PalmettoSensor(coordinator, desc) for desc in SENSORS),
+            PalmettoLastUpdateSensor(coordinator),
+            PalmettoConnectionSensor(coordinator),
+        ]
+    )
 
 
 def device_info(coordinator: PalmettoCoordinator) -> DeviceInfo:
@@ -147,15 +166,27 @@ def device_info(coordinator: PalmettoCoordinator) -> DeviceInfo:
     )
 
 
-class PalmettoSensor(CoordinatorEntity[PalmettoCoordinator], SensorEntity):
+class PalmettoEntity(CoordinatorEntity[PalmettoCoordinator]):
+    """Shared base: keeps the last values for a while after a failed poll."""
+
     _attr_has_entity_name = True
+
+    def __init__(self, coordinator: PalmettoCoordinator, key: str) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.property_id}_{key}"
+        self._attr_device_info = device_info(coordinator)
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.data_fresh
+
+
+class PalmettoSensor(PalmettoEntity, SensorEntity):
     entity_description: PalmettoSensorDescription
 
     def __init__(self, coordinator: PalmettoCoordinator, description: PalmettoSensorDescription) -> None:
-        super().__init__(coordinator)
+        super().__init__(coordinator, description.key)
         self.entity_description = description
-        self._attr_unique_id = f"{coordinator.property_id}_{description.key}"
-        self._attr_device_info = device_info(coordinator)
 
     @property
     def native_value(self) -> Any:
@@ -166,3 +197,57 @@ class PalmettoSensor(CoordinatorEntity[PalmettoCoordinator], SensorEntity):
         if self.entity_description.attrs_fn:
             return self.entity_description.attrs_fn(self.coordinator.data)
         return None
+
+
+class PalmettoLastUpdateSensor(PalmettoEntity, SensorEntity):
+    """When Palmetto last answered successfully."""
+
+    _attr_translation_key = "last_update"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: PalmettoCoordinator) -> None:
+        super().__init__(coordinator, "last_update")
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.last_success is not None
+
+    @property
+    def native_value(self):
+        return self.coordinator.last_success
+
+
+class PalmettoConnectionSensor(PalmettoEntity, SensorEntity):
+    """ok / degraded / retrying / error, with the reason as attributes."""
+
+    _attr_translation_key = "connection_status"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["ok", "degraded", "retrying", "error"]
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: PalmettoCoordinator) -> None:
+        super().__init__(coordinator, "connection_status")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return self.coordinator.connection_status
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        c = self.coordinator
+        stats = c.stats.status
+        return {
+            "last_error": c.last_error,
+            "section_errors": dict(c.section_errors),
+            "retry_in": str(c.backoff) if c.backoff else None,
+            "poll_interval": str(c.update_interval),
+            "api_requests_since_start": c.client.request_count,
+            "hourly_statistics": stats.state,
+            "hourly_statistics_detail": stats.detail,
+            "hourly_statistics_backfill_from": stats.backfill_next.isoformat() if stats.backfill_next else None,
+        }

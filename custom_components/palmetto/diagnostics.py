@@ -32,6 +32,22 @@ async def async_get_config_entry_diagnostics(
             "backoff": str(coordinator.backoff) if coordinator.backoff else None,
             "api_requests_since_start": coordinator.client.request_count,
             "last_update_success": coordinator.last_update_success,
+            "last_success": str(coordinator.last_success),
+            "last_error": coordinator.last_error,
+            "section_errors": dict(coordinator.section_errors),
+            "connection_status": coordinator.connection_status,
+        },
+        "hourly_statistics": {
+            "enabled": coordinator.hourly_stats_enabled,
+            **{k: str(v) if not isinstance(v, (dict, int, float, type(None))) else v
+               for k, v in vars(coordinator.stats.status).items()},
+            "yesterday_check": {
+                ptype: {
+                    "hours_sum": round(coordinator.stats.day_sum(ptype, coordinator.data.yesterday_date), 3),
+                    "day_total": coordinator.data.yesterday.get(ptype),
+                }
+                for ptype in ("production", "consumption", "gridConsumption", "gridExport")
+            } if coordinator.data and coordinator.data.yesterday_date else None,
         },
         "data": async_redact_data(data, TO_REDACT),
     }

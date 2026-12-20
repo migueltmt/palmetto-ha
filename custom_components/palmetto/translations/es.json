@@ -39,7 +39,11 @@
         "description": "Intervalos más largos = menos consultas a Palmetto. Los totales del mes, alertas y presupuesto se actualizan cada hora; el año y el total, una vez al día.",
         "data": {
           "scan_interval": "Intervalo de día",
-          "night_interval": "Intervalo de noche"
+          "night_interval": "Intervalo de noche",
+          "hourly_statistics": "Importar estadísticas por hora"
+        },
+        "data_description": {
+          "hourly_statistics": "Escribe la energía de cada hora en el historial de Home Assistant (palmetto:solar_production, etc.) para usarla en el panel de Energía. Corrige horas pasadas cuando Palmetto las completa."
         }
       }
     }
@@ -123,6 +127,42 @@
           "solar_and_grid": "Solar + red",
           "grid_only": "Solo red",
           "idle": "Inactivo"
+        }
+      },
+      "production_week": {
+        "name": "Energía solar esta semana"
+      },
+      "production_yesterday": {
+        "name": "Energía solar ayer"
+      },
+      "consumption_week": {
+        "name": "Consumo de la casa esta semana"
+      },
+      "consumption_yesterday": {
+        "name": "Consumo de la casa ayer"
+      },
+      "grid_import_week": {
+        "name": "Importado de la red esta semana"
+      },
+      "grid_import_yesterday": {
+        "name": "Importado de la red ayer"
+      },
+      "grid_export_week": {
+        "name": "Exportado a la red esta semana"
+      },
+      "grid_export_yesterday": {
+        "name": "Exportado a la red ayer"
+      },
+      "last_update": {
+        "name": "Última actualización"
+      },
+      "connection_status": {
+        "name": "Estado de la conexión",
+        "state": {
+          "ok": "OK",
+          "degraded": "Parcial",
+          "retrying": "Reintentando",
+          "error": "Error"
         }
       }
     },

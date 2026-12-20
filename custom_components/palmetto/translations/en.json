@@ -39,7 +39,11 @@
         "description": "Longer intervals mean fewer requests to Palmetto. Month totals, alerts and budget update hourly; year and lifetime once a day.",
         "data": {
           "scan_interval": "Interval during the day",
-          "night_interval": "Interval at night"
+          "night_interval": "Interval at night",
+          "hourly_statistics": "Import hourly statistics"
+        },
+        "data_description": {
+          "hourly_statistics": "Writes each hour's energy into Home Assistant's history (palmetto:solar_production, ...) for the Energy dashboard. Past hours are corrected when Palmetto fills them in."
         }
       }
     }
@@ -123,6 +127,42 @@
           "solar_and_grid": "Solar + grid",
           "grid_only": "Grid only",
           "idle": "Idle"
+        }
+      },
+      "production_week": {
+        "name": "Solar energy this week"
+      },
+      "production_yesterday": {
+        "name": "Solar energy yesterday"
+      },
+      "consumption_week": {
+        "name": "Home energy this week"
+      },
+      "consumption_yesterday": {
+        "name": "Home energy yesterday"
+      },
+      "grid_import_week": {
+        "name": "Grid import this week"
+      },
+      "grid_import_yesterday": {
+        "name": "Grid import yesterday"
+      },
+      "grid_export_week": {
+        "name": "Grid export this week"
+      },
+      "grid_export_yesterday": {
+        "name": "Grid export yesterday"
+      },
+      "last_update": {
+        "name": "Last update"
+      },
+      "connection_status": {
+        "name": "Connection status",
+        "state": {
+          "ok": "OK",
+          "degraded": "Degraded",
+          "retrying": "Retrying",
+          "error": "Error"
         }
       }
     },

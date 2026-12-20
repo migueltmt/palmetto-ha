@@ -22,11 +22,13 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import PalmettoAuthError, PalmettoClient, PalmettoError
 from .const import (
+    CONF_HOURLY_STATS,
     CONF_NIGHT_INTERVAL,
     CONF_PROPERTY_ID,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_INTERVAL,
     CONF_USER_ID,
+    DEFAULT_HOURLY_STATS,
     DEFAULT_NIGHT_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -162,7 +164,11 @@ class PalmettoOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                data={key: int(value) for key, value in user_input.items()}
+                data={
+                    CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                    CONF_NIGHT_INTERVAL: int(user_input[CONF_NIGHT_INTERVAL]),
+                    CONF_HOURLY_STATS: bool(user_input.get(CONF_HOURLY_STATS, DEFAULT_HOURLY_STATS)),
+                }
             )
         options = self.config_entry.options
         return self.async_show_form(
@@ -177,6 +183,10 @@ class PalmettoOptionsFlow(OptionsFlow):
                         CONF_NIGHT_INTERVAL,
                         default=options.get(CONF_NIGHT_INTERVAL, DEFAULT_NIGHT_INTERVAL),
                     ): _minutes(),
+                    vol.Required(
+                        CONF_HOURLY_STATS,
+                        default=options.get(CONF_HOURLY_STATS, DEFAULT_HOURLY_STATS),
+                    ): selector.BooleanSelector(),
                 }
             ),
         )

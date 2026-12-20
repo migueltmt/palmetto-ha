@@ -9,12 +9,13 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "diagnostics"
+    "diagnostics",
+    "recorder"
   ],
   "documentation": "https://github.com/migueltmt/palmetto-ha",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/migueltmt/palmetto-ha/issues",
   "requirements": [],
-  "version": "0.2.1"
+  "version": "0.3.0"
 }

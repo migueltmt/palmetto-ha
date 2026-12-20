@@ -1,0 +1,128 @@
+{
+  "entity": {
+    "sensor": {
+      "production_today": {
+        "default": "mdi:solar-power"
+      },
+      "production_week": {
+        "default": "mdi:solar-power"
+      },
+      "production_month": {
+        "default": "mdi:solar-power"
+      },
+      "production_year": {
+        "default": "mdi:solar-power"
+      },
+      "production_lifetime": {
+        "default": "mdi:solar-power"
+      },
+      "production_yesterday": {
+        "default": "mdi:solar-power"
+      },
+      "consumption_today": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "consumption_week": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "consumption_month": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "consumption_year": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "consumption_lifetime": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "consumption_yesterday": {
+        "default": "mdi:home-lightning-bolt"
+      },
+      "grid_import_today": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_import_week": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_import_month": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_import_year": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_import_lifetime": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_import_yesterday": {
+        "default": "mdi:transmission-tower-import"
+      },
+      "grid_export_today": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "grid_export_week": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "grid_export_month": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "grid_export_year": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "grid_export_lifetime": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "grid_export_yesterday": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "production_power": {
+        "default": "mdi:solar-power-variant"
+      },
+      "consumption_power": {
+        "default": "mdi:home-lightning-bolt-outline"
+      },
+      "grid_power": {
+        "default": "mdi:transmission-tower"
+      },
+      "solar_to_home_power": {
+        "default": "mdi:home-import-outline"
+      },
+      "solar_to_grid_power": {
+        "default": "mdi:transmission-tower-export"
+      },
+      "self_sufficiency_month": {
+        "default": "mdi:sun-thermometer-outline"
+      },
+      "weekly_budget": {
+        "default": "mdi:target"
+      },
+      "last_update": {
+        "default": "mdi:update"
+      },
+      "energy_flow": {
+        "default": "mdi:transit-connection-variant",
+        "state": {
+          "exporting": "mdi:transmission-tower-export",
+          "solar_only": "mdi:solar-power",
+          "solar_and_grid": "mdi:solar-power-variant-outline",
+          "grid_only": "mdi:transmission-tower",
+          "idle": "mdi:power-sleep"
+        }
+      },
+      "connection_status": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "degraded": "mdi:cloud-alert-outline",
+          "retrying": "mdi:cloud-refresh-outline",
+          "error": "mdi:cloud-off-outline"
+        }
+      }
+    },
+    "binary_sensor": {
+      "system_alert": {
+        "default": "mdi:alert-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      }
+    }
+  }
+}

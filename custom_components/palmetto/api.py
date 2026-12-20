@@ -33,7 +33,7 @@ from .const import BASE_URL, REQUEST_SPACING_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 
-USER_AGENT = "HomeAssistant-Palmetto/0.2 (+https://github.com/migueltmt/palmetto-ha)"
+USER_AGENT = "HomeAssistant-Palmetto/0.3 (+https://github.com/migueltmt/palmetto-ha)"
 TOKEN_MIN_LIFETIME = 24 * 3600  # refresh when less than a day is left
 
 
@@ -100,6 +100,7 @@ class PalmettoClient:
         json_body: dict[str, Any] | None = None,
         params: dict[str, Any] | None = None,
         auth: bool = True,
+        timeout: float = 30,
         _retry: bool = True,
     ) -> Any:
         if auth:
@@ -118,7 +119,7 @@ class PalmettoClient:
                     json=json_body,
                     params=params,
                     headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=30),
+                    timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as resp:
                     self._last_request = time.monotonic()
                     self.request_count += 1
@@ -149,7 +150,7 @@ class PalmettoClient:
             # Token rejected early: refresh once and try again.
             self._token = None
             return await self._request(
-                method, path, json_body=json_body, params=params, _retry=False
+                method, path, json_body=json_body, params=params, timeout=timeout, _retry=False
             )
         return None  # pragma: no cover
 
@@ -214,7 +215,7 @@ class PalmettoClient:
         )
 
     async def get_energy_totals(
-        self, start: date, end: date, latest: bool = False
+        self, start: date, end: date, latest: bool = False, timeout: float = 30
     ) -> dict[str, float]:
         """Energy totals (kWh) between two local dates, inclusive."""
         params = {
@@ -223,12 +224,31 @@ class PalmettoClient:
         }
         if latest:
             params["fetchLatestData"] = "true"
-        data = await self._request("GET", "/v1/energy/total", params=params)
+        data = await self._request("GET", "/v1/energy/total", params=params, timeout=timeout)
         return {
             item["type"]: float(item.get("total") or 0)
             for item in (data or [])
             if isinstance(item, dict) and "type" in item
         }
+
+    async def get_energy_series(
+        self, period: str, day: date, resolution: str = "hour", timeout: float = 45
+    ) -> list[dict[str, Any]]:
+        """Energy series used by the portal's charts.
+
+        GET /v1/energy/{day|week|month}/{YYYY-MM-DD}?resolution=hour returns
+        {"energy": [{"type": "production", "interval": "hour",
+                     "values": [{"date": "...", "value": 0.12}, ...]}, ...]}
+        """
+        data = await self._request(
+            "GET",
+            f"/v1/energy/{period}/{day.isoformat()}",
+            params={"resolution": resolution},
+            timeout=timeout,
+        )
+        if isinstance(data, dict):
+            data = data.get("energy")
+        return [item for item in (data or []) if isinstance(item, dict) and "type" in item]
 
     async def get_alerts(self, property_id: str) -> dict[str, Any]:
         return await self._request("GET", f"/v2/properties/{property_id}/alerts")
